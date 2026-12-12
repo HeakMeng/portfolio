@@ -1,0 +1,299 @@
+@import "tailwindcss";
+
+/* `dark:` variant follows the html[data-theme] switch rather than the OS setting alone. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* `short:` targets laptop-height screens (e.g. 1280×800). */
+@custom-variant short (@media (max-height: 860px));
+
+@theme inline {
+  --font-sans: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-caveat), "Segoe Print", cursive;
+}
+
+/*
+ * "Sky sketchbook" palette, light by default. A pastel sky page, one white paper sheet, deep indigo ink,
+ * a sky blue for the second half of the title and links, a doodle pink for hand-drawn marks, and a sun yellow
+ * used only in the illustration. Colours live in a plain @theme so the dark theme can override them.
+ */
+@theme {
+  --color-sky-top: #CFE7F8;
+  --color-sky-bottom: #FCE3ED;
+  --color-paper: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-sunken: #F1F6FB;
+  --color-tint: #EAF4FC;
+  --color-line: #DCE6F0;
+  --color-edge: #24205A;
+  --color-rule: #24205A;
+  --color-ink: #24205A;
+  --color-muted: #5C6079;
+  --color-accent: #2D8DD6;
+  --color-accent-ink: #1F74B8;
+  --color-on-accent: #FFFFFF;
+  --color-pink: #E9488A;
+  --color-sun: #F5CF5B;
+  --color-fill: #24205A;
+  --color-fill-hover: #343080;
+  --color-on-fill: #FFFFFF;
+  --color-dock: #FFFFFF;
+  --color-dock-ink: #24205A;
+  --color-dock-edge: #D6E2EE;
+  /* Magazine-cover hero: white cover stock, the same paper as the sheet below, printed in the page's indigo ink. */
+  --color-cover: #FFFFFF;
+  --color-cover-ink: #24205A;
+  --color-cover-muted: #4A4566;
+  --color-masthead: #24205A;
+  --color-cover-accent: #B8155F;
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Dark theme: the notebook at night. Indigo sky, a darker sheet, pale ink, brighter blue and pink. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-sky-top: #0F1533;
+  --color-sky-bottom: #24163C;
+  --color-paper: #161C3B;
+  --color-surface: #1C2348;
+  --color-sunken: #121835;
+  --color-tint: #1A2146;
+  --color-line: #2C3561;
+  --color-edge: #D9DCF5;
+  --color-rule: #D9DCF5;
+  --color-ink: #EEF0FF;
+  --color-muted: #A9AECF;
+  --color-accent: #6CB8F2;
+  --color-accent-ink: #8CC8F5;
+  --color-on-accent: #0F1533;
+  --color-pink: #FF77AD;
+  --color-sun: #F4E3A1;
+  --color-fill: #EEF0FF;
+  --color-fill-hover: #FFFFFF;
+  --color-on-fill: #161C3B;
+  --color-dock: #1C2348;
+  --color-dock-ink: #EEF0FF;
+  --color-dock-edge: #2C3561;
+  --color-cover: #262158;
+  --color-cover-ink: #EEF0FF;
+  --color-cover-muted: #B9BCDD;
+  --color-masthead: #F4E3A1;
+  --color-cover-accent: #FF77AD;
+}
+
+body {
+  background-color: var(--color-sky-top);
+  color: var(--color-ink);
+}
+
+/* No browser scrollbar down the right edge; the page still scrolls, and ScrollProgress shows where you are. */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/*
+ * Page background: a pastel sky fading to blush, with a printed halftone dot pattern
+ * that sits in the corners like the screen-tone in a comic or picture book.
+ */
+.sky {
+  background-color: var(--color-sky-top);
+  background-image: linear-gradient(180deg, var(--color-sky-top) 0%, var(--color-sky-bottom) 100%);
+  background-attachment: fixed;
+}
+
+/* Halftone only near the left and right edges; the centre stays clean behind the sheet. */
+.sky::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--color-ink) 16%, transparent) 1.3px, transparent 1.7px);
+  background-size: 12px 12px;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 16%, transparent 84%, #000 100%);
+  mask-image: linear-gradient(90deg, #000 0%, transparent 16%, transparent 84%, #000 100%);
+}
+
+/*
+ * Theme switch: the new theme is revealed in a circle growing from the toggle button
+ * (--theme-x/--theme-y/--theme-r are set by ThemeToggle just before the view transition).
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--theme-x, 50%) var(--theme-y, 100%)); }
+  to { clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 100%)); }
+}
+
+/*
+ * The one orchestrated moment: on load the headline settles in, then the diagram draws itself and a request runs through it.
+ * Plain CSS, so it plays on first paint without waiting for JavaScript.
+ */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+.hero-rise {
+  animation: hero-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Dashes march along the path toward the arrowhead; 20 = one dash plus one gap. */
+.dash-flow {
+  animation: dash-flow 1s linear infinite;
+}
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+/* ---------- Hero: a magazine cover ---------- */
+
+/* Cover stock: flat colour with a faint printed halftone, heavier toward the bottom like ink pooling. */
+.cover {
+  background-color: var(--color-cover);
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--color-cover-ink) 14%, transparent) 1.2px, transparent 1.6px);
+  background-size: 10px 10px;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--color-cover) 35%, transparent 100%);
+}
+
+/* The cover star rises into place without fading, so the photo paints straight away. */
+.cover-rise {
+  animation: cover-rise 0.9s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes cover-rise {
+  from { transform: translateY(40px); }
+}
+
+/* The sticker slaps on last. */
+.cover-pop {
+  animation: cover-pop 0.5s 1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes cover-pop {
+  from { opacity: 0; transform: rotate(-30deg) scale(0.4); }
+}
+
+/* ---------- Hand-drawn system diagram (RequestDiagram) ---------- */
+
+.graph-paper {
+  --grid: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  background-color: var(--color-tint);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+}
+
+/* Diagram boxes and wires are drawn in one after another on load (delays set inline). */
+.node-in {
+  animation: node-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes node-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* ---------- Pen marks and tiles on the sheet ---------- */
+
+.sparkle-twinkle {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: sparkle 2.4s ease-in-out infinite;
+}
+@keyframes sparkle {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.18) rotate(-8deg); }
+}
+
+/* ---------- Code window ---------- */
+
+.code-float {
+  animation: code-float 7s ease-in-out infinite;
+}
+@keyframes code-float {
+  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+  50% { transform: translateY(-6px) rotate(0.4deg); }
+}
+
+.code-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-right: -2px;
+  vertical-align: -0.2em;
+  background: #F5CF5B;
+  animation: caret-blink 1s steps(1) infinite;
+}
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+
+/* A soft ring that keeps pulsing out of the "now" dot on the timeline. */
+.now-ping {
+  animation: now-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes now-ping {
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-rise,
+  .cover-pop,
+  .hero-rise,
+  .dash-flow,
+  .node-in,
+  .sparkle-twinkle,
+  .code-float,
+  .code-caret,
+  .now-ping {
+    animation: none;
+  }
+}
+
+/* ---------- Case-study modal ---------- */
+.case-study[open] {
+  animation: case-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.case-study[open]::backdrop {
+  animation: fade-in 260ms ease-out;
+}
+
+@keyframes case-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case-study[open],
+  .case-study[open]::backdrop {
+    animation: none;
+  }
+}
