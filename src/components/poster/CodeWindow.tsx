@@ -150,7 +150,7 @@ export default function CodeWindow({ className }: { className?: string }) {
           <code className="block">
             {CODE.map((toks, i) => (
               <span key={i} className="flex">
-                <span className="w-9 shrink-0 select-none pr-3 text-right text-[#5B6094] sm:w-11">{i + 1}</span>
+                <span className="w-9 shrink-0 select-none pr-3 text-right text-[#7D83B6] sm:w-11">{i + 1}</span>
                 <span className="whitespace-pre pr-4">
                   <Line toks={toks} shown={Math.max(0, Math.min(LENGTHS[i], typedNow - STARTS[i]))} caret={i === caretLine} />
                   {toks.length === 0 && " "}
@@ -162,7 +162,7 @@ export default function CodeWindow({ className }: { className?: string }) {
 
         {/* Terminal */}
         <div className="border-t border-white/10 bg-[#141331] px-4 py-3 font-mono text-[11px] leading-[1.7] sm:text-[13px]">
-          <p className="mb-1 text-[10px] uppercase tracking-[0.2em] text-[#5B6094] sm:text-[11px]">Terminal</p>
+          <p className="mb-1 text-[10px] uppercase tracking-[0.2em] text-[#7D83B6] sm:text-[11px]">Terminal</p>
           {TERMINAL.map((toks, i) => (
             <p
               key={i}

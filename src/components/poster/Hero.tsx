@@ -1,6 +1,6 @@
 import { ArrowDown, Download } from "lucide-react";
 import Magnetic from "@/components/fx/Magnetic";
-import SmartImage from "@/components/SmartImage";
+import CoverPortrait from "@/components/poster/CoverPortrait";
 import { CERTIFICATES, PROFILE, PROJECTS, SKILL_GROUPS } from "@/data/portfolio";
 
 /*
@@ -103,18 +103,7 @@ export default function Hero() {
             {/* The cover star. On phones it overlaps the masthead in the flow; on large screens it stands on the
                 cover's bottom rule and rises behind the cover lines into the masthead. */}
             <div className="relative z-10 mx-auto -mt-[5vw] w-[80%] max-w-[30rem] lg:absolute lg:bottom-0 lg:left-1/2 lg:mt-0 lg:w-[min(40vw,38rem)] lg:max-w-none lg:-translate-x-1/2">
-              <div className="cover-rise relative aspect-[4/5] [mask-image:linear-gradient(to_bottom,#000_78%,transparent)] lg:[mask-image:none]">
-                {/* heak-cover.png is heak-cutout.png with the white halo cleaned off and a sticker outline drawn round it */}
-                <SmartImage
-                  src="/images/heak-cover.png"
-                  alt={`${PROFILE.name}, backend developer, on the cover`}
-                  fill
-                  preload
-                  sizes="(min-width: 1024px) 34vw, 82vw"
-                  fallback="user"
-                  className="object-contain object-bottom"
-                />
-              </div>
+              <CoverPortrait alt={`${PROFILE.name}, backend developer, on the cover`} />
               {/* One sticker on the shoulder, like a price flash */}
               <span className="cover-pop absolute right-[2%] top-[42%] lg:right-[9%] lg:top-[58%] flex h-24 w-24 -rotate-12 items-center justify-center rounded-full bg-pink p-2 text-center font-hand text-xl font-bold leading-[0.95] text-white shadow-[0_10px_24px_-10px_rgba(36,32,90,0.6)] sm:h-28 sm:w-28 sm:text-2xl">
                 Backend &amp; local AI

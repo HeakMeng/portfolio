@@ -80,7 +80,8 @@
   --color-cover: #262158;
   --color-cover-ink: #EEF0FF;
   --color-cover-muted: #B9BCDD;
-  --color-masthead: #F4E3A1;
+  /* Like the light cover, the masthead is printed in the cover's own ink, a touch softer than the body text. */
+  --color-masthead: #D9DCF5;
   --color-cover-accent: #FF77AD;
 }
 
