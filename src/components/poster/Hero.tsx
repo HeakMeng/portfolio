@@ -90,7 +90,7 @@ export default function Hero() {
           {/* Masthead: the nickname, set huge; the photo stands in front of its lower half */}
           <p
             aria-hidden="true"
-            className="pointer-events-none relative z-0 -mx-1 select-none font-display text-[clamp(6.5rem,25vw,21rem)] font-black leading-[0.8] tracking-[-0.06em] text-masthead lg:text-center"
+            className="pointer-events-none relative z-0 -mx-1 select-none font-display text-[clamp(6.5rem,25vw,21rem)] font-black leading-[0.8] tracking-[-0.06em] text-masthead text-center"
           >
             {MASTHEAD.map((letter, i) => (
               <span key={i} className="hero-rise inline-block" style={{ animationDelay: `${0.05 + i * 0.08}s` }}>

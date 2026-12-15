@@ -34,17 +34,20 @@ export const ABOUT_PHOTO = {
   src: "/pmegheak.jpg",
   alt: "Pheng Mengheak smiling and holding the KSHRD Champions trophy on a football pitch",
   caption: "KSHRD Champions · Winner of the month",
-  /** Action shots pinned beside the trophy photo as taped prints. */
+  /** Action shots pinned beside the trophy photo as taped prints. `ball` is where the ball sits in each
+   *  photo (fractions of its width and height); kicks take turns starting from there. */
   prints: [
     {
       src: "/images/heak-football-action.webp",
       alt: "Pheng Mengheak in a blue shirt controlling the ball during a night football game",
       caption: "Game night",
+      ball: { x: 0.31, y: 0.63 },
     },
     {
       src: "/images/heak-football-gen14.webp",
       alt: "Pheng Mengheak dribbling the ball in the KSHRD 14th generation team kit",
       caption: "Gen 14 squad",
+      ball: { x: 0.63, y: 0.92 },
     },
   ],
 };

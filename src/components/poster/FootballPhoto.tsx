@@ -3,9 +3,11 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Volume2, VolumeX } from "lucide-react";
 import SmartImage from "@/components/SmartImage";
 import { ABOUT_PHOTO } from "@/data/portfolio";
 import { cn } from "@/lib/utils";
+import { isMuted, playClip, playCrowd, playKick, preloadClip, setMuted, shout } from "./goal-sounds";
 
 /** How long the whole shot plays, in seconds. */
 const SHOT = 2.6;
@@ -17,7 +19,26 @@ const PRINT_SPOTS = [
 ];
 const CONFETTI = ["#E9488A", "#F5CF5B", "#2D8DD6", "#22A55B", "#8B5CF6", "#E0702A"];
 
-type Shot = { id: number; from: { x: number; y: number }; to: { x: number; y: number }; goalW: number };
+/**
+ * What goes up on screen and gets shouted: the two alternate, one per goal. A cheer with a clip plays that
+ * recording (public/sounds); otherwise, or if the clip fails to load, the browser voice says `say`.
+ * `crowd` adds the made-up stadium roar underneath; the goal clip is a real crowd already, so it goes without.
+ */
+const CHEERS: { text: string; say: string; clip?: string; crowd: boolean }[] = [
+  { text: "Goal!", say: "Goooooal!", clip: "/sounds/goal.mp3", crowd: false },
+  { text: "Siuuu!", say: "Siuuuuuuu!", clip: "/sounds/siuuu.mp3", crowd: true },
+];
+
+type Shot = {
+  id: number;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  goalW: number;
+  /** Ball size at take-off, so it matches the ball in the photo it leaves from */
+  fromScale: number;
+  cheer: (typeof CHEERS)[number];
+  sound: boolean;
+};
 
 /** A football in the page's ink: white panels, dark pentagons. */
 function Ball({ className }: { className?: string }) {
@@ -65,19 +86,31 @@ function Goal({ width, shake }: { width: number; shake: boolean }) {
 
 function ShotOverlay({ shot, reduced, onDone }: { shot: Shot; reduced: boolean; onDone: () => void }) {
   const [scored, setScored] = useState(reduced);
+  // The cheer is wide; slide it in from the screen edge when the goal sits close to it
+  const [textShift] = useState(() => {
+    const half = Math.min(260, window.innerWidth * 0.45);
+    return Math.max(half - shot.to.x, Math.min(0, window.innerWidth - half - shot.to.x));
+  });
   const { from, to, goalW } = shot;
   const goalH = goalW * 0.6;
   // Peak of the arc: above both the photo and the goal
   const peakY = Math.min(from.y, to.y) - Math.max(120, Math.abs(from.x - to.x) * 0.25);
 
   useEffect(() => {
-    const scoreAt = window.setTimeout(() => setScored(true), reduced ? 0 : 1150);
+    const scoreAt = window.setTimeout(() => {
+      setScored(true);
+      if (shot.sound) {
+        if (shot.cheer.crowd) playCrowd();
+        if (shot.cheer.clip) playClip(shot.cheer.clip, shot.cheer.say);
+        else shout(shot.cheer.say);
+      }
+    }, reduced ? 0 : 1150);
     const end = window.setTimeout(onDone, (reduced ? 1.4 : SHOT) * 1000);
     return () => {
       window.clearTimeout(scoreAt);
       window.clearTimeout(end);
     };
-  }, [onDone, reduced]);
+  }, [onDone, reduced, shot]);
 
   return (
     <motion.div
@@ -100,11 +133,11 @@ function ShotOverlay({ shot, reduced, onDone }: { shot: Shot; reduced: boolean; 
           <motion.div
             className="absolute left-0 top-0"
             style={{ width: BALL, height: BALL }}
-            initial={{ x: from.x - BALL / 2, y: from.y - BALL / 2, scale: 0.6, rotate: 0 }}
+            initial={{ x: from.x - BALL / 2, y: from.y - BALL / 2, scale: shot.fromScale, rotate: 0 }}
             animate={{
               x: [from.x - BALL / 2, (from.x + to.x) / 2 - BALL / 2, to.x - BALL / 2],
               y: [from.y - BALL / 2, peakY - BALL / 2, to.y - BALL / 2 + goalH * 0.12],
-              scale: [0.6, 1.25, 0.8],
+              scale: [shot.fromScale, 1.25, 0.8],
               rotate: -720,
             }}
             transition={{ duration: 0.85, delay: 0.3, ease: "easeOut", times: [0, 0.45, 1] }}
@@ -134,12 +167,13 @@ function ShotOverlay({ shot, reduced, onDone }: { shot: Shot; reduced: boolean; 
               }),
             )}
           <motion.p
+            style={{ marginLeft: textShift }}
             className="-translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-display text-[clamp(3.5rem,10vw,7rem)] font-black uppercase leading-none tracking-[-0.03em] text-pink [-webkit-text-stroke:3px_#24205A] [paint-order:stroke_fill]"
             initial={{ scale: 0.2, rotate: -12, opacity: 0 }}
             animate={{ scale: [0.2, 1.25, 1], rotate: [-12, 4, -4], opacity: 1 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
           >
-            Goal!
+            {shot.cheer.text}
           </motion.p>
         </div>
       )}
@@ -148,15 +182,37 @@ function ShotOverlay({ shot, reduced, onDone }: { shot: Shot; reduced: boolean; 
 }
 
 /**
- * The About photo. Clicking Heak kicks a ball across the page into a goal, with a "Goal!" to finish.
+ * The About photo. Clicking Heak kicks a ball across the page into a goal, with a "Goal!" or a "Siuuu!"
+ * to finish, shouted over a crowd roar (see goal-sounds.ts; the visitor can switch the sound off).
  * The overlay is portalled to <body> so no transformed parent can trap its fixed positioning.
  */
 export default function FootballPhoto() {
   const reduced = useReducedMotion() ?? false;
   const photo = useRef<HTMLButtonElement>(null);
+  // The photo area of each taped print, to find the ball in it
+  const printPhotos = useRef<(HTMLDivElement | null)[]>([]);
   const [shot, setShot] = useState<Shot | null>(null);
   const [goals, setGoals] = useState(0);
   const finish = useCallback(() => setShot(null), []);
+  // Read on the client only; the sound toggle isn't rendered until the first goal, so markup never differs.
+  const [muted, setMutedState] = useState(() => typeof window !== "undefined" && isMuted());
+
+  function toggleSound() {
+    setMuted(!muted);
+    setMutedState(!muted);
+  }
+
+  /** Kicks take turns between the prints: the ball leaves from the ball in that photo, else from the trophy photo. */
+  function kickFrom(photoRect: DOMRect) {
+    const prints = ABOUT_PHOTO.prints;
+    const i = goals % prints.length;
+    const box = printPhotos.current[i]?.getBoundingClientRect();
+    if (!box || box.width === 0) {
+      return { x: photoRect.left + photoRect.width / 2, y: photoRect.top + photoRect.height * 0.7, scale: 0.6 };
+    }
+    // In both prints the ball is about 18% of the photo's width across
+    return { x: box.left + box.width * prints[i].ball.x, y: box.top + box.height * prints[i].ball.y, scale: (box.width * 0.18) / BALL };
+  }
 
   function kick() {
     if (shot || !photo.current) return;
@@ -164,13 +220,28 @@ export default function FootballPhoto() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const wide = vw >= 1024;
-    // On a wide screen the goal waits over the introduction on the left; on a phone, up at the top.
-    const to = wide ? { x: vw * 0.28, y: vh * 0.36 } : { x: vw / 2, y: Math.max(140, vh * 0.22) };
+    const sound = !muted;
+    // The ball leaves the photo 0.3s after the click, when the flight animation starts
+    const cheer = CHEERS[goals % CHEERS.length];
+    if (sound && !reduced) playKick(0.3);
+    if (sound && cheer.clip) preloadClip(cheer.clip);
+    const goalW = wide ? 260 : Math.min(200, vw * 0.55);
+    const goalH = goalW * 0.6;
+    const edge = 16;
+    // The goal stands off the photo's bottom-right corner, pulled back inside the screen when there's no room.
+    const to = {
+      x: Math.min(r.right + goalW * (wide ? 0.45 : 0.1), vw - goalW / 2 - edge),
+      y: Math.min(r.bottom + goalH * 0.1, vh - goalH / 2 - edge),
+    };
+    const start = kickFrom(r);
     setShot({
       id: Date.now(),
-      from: { x: r.left + r.width / 2, y: r.top + r.height * 0.7 },
+      from: { x: start.x, y: start.y },
+      fromScale: start.scale,
       to,
-      goalW: wide ? 260 : Math.min(200, vw * 0.55),
+      goalW,
+      cheer,
+      sound,
     });
     setGoals((n) => n + 1);
   }
@@ -220,7 +291,12 @@ export default function FootballPhoto() {
             aria-hidden="true"
             className={cn("absolute -top-2.5 left-1/2 z-10 h-5 w-14 -translate-x-1/2 rotate-3 rounded-[3px] lg:w-16", i % 2 ? "bg-pink/45" : "bg-sun/70")}
           />
-          <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] bg-tint">
+          <div
+            ref={(el) => {
+              printPhotos.current[i] = el;
+            }}
+            className="relative aspect-[3/4] overflow-hidden rounded-[3px] bg-tint"
+          >
             <SmartImage src={print.src} alt={print.alt} fill sizes="(min-width: 1024px) 160px, 112px" className="object-cover" />
           </div>
           <p className="absolute inset-x-0 bottom-1 text-center font-hand text-sm leading-none text-[#24205A] lg:text-base">
@@ -232,13 +308,24 @@ export default function FootballPhoto() {
 
       <figcaption className="mt-4 flex flex-col items-center">
         <span className="-rotate-3 font-hand text-[1.6rem] leading-none text-ink">I can play football too!</span>
-        <span className="mt-2 text-xs font-medium text-muted">
+        <span className="mt-2 flex items-center gap-2 text-xs font-medium text-muted">
           {goals === 0 ? "Click the photo to take a shot" : `Goals scored: ${goals}`}
+          {goals > 0 && (
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={!muted}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 ring-1 ring-line transition-colors hover:text-ink hover:ring-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {muted ? <VolumeX className="h-3.5 w-3.5" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />}
+              {muted ? "Sound off" : "Sound on"}
+            </button>
+          )}
         </span>
       </figcaption>
 
       <span className="sr-only" aria-live="polite">
-        {goals > 0 ? `Goal! ${goals} scored.` : ""}
+        {goals > 0 ? `${CHEERS[(goals - 1) % CHEERS.length].text} ${goals} scored.` : ""}
       </span>
 
       {/* Mounted only after the first kick, so nothing differs between the server and client render */}
